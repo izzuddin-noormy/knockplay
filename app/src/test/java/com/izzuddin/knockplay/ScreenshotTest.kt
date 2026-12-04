@@ -3,7 +3,8 @@ package com.izzuddin.knockplay
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.izzuddin.knockplay.ui.KnockTheme
@@ -33,6 +34,7 @@ class ScreenshotTest {
 
     private fun start(pos: Position, running: Boolean = true) {
         rule.mainClock.autoAdvance = false
+        Settings(ApplicationProvider.getApplicationContext()).enabled = running
         LiveBus.running.value = running
         LiveBus.position.value = pos
         rule.setContent { KnockTheme { App() } }
@@ -44,7 +46,7 @@ class ScreenshotTest {
     @Test fun detail() {
         start(Position.SITTING)
         rule.mainClock.advanceTimeBy(500)
-        rule.onNodeWithText("Sitting").performClick()
+        rule.onAllNodesWithText("Sitting")[0].performClick()
         shot("4_detail_sitting")
     }
     @Test fun homeWalking() { start(Position.WALKING); shot("5_home_walking") }
