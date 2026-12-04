@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone outline with knock waves -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M8,2h8a2,2 0,0 1,2 2v16a2,2 0,0 1,-2 2H8a2,2 0,0 1,-2 -2V4a2,2 0,0 1,2 -2zM8,4v16h8V4H8z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,10m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M3,9h1.5v6H3zM19.5,9H21v6h-1.5z" />
+</vector>
