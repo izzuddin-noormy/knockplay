@@ -123,8 +123,10 @@ private class Pose(
 )
 
 private fun DrawScope.drawScene(pos: Position, active: Boolean, clock: Float, ripple: Float, knocks: Int) {
-    val s = min(size.width / 15f, size.height / 13.5f)
-    val iso = Iso(size.width / 2f, size.height * 0.62f, s)
+    val s = min(size.width / 15f, size.height / 12f)
+    val iso = Iso(size.width / 2f, size.height * 0.66f, s)
+    val figScale = 0.72f                       // person and chair are drawn smaller than the floor
+    val isoF = Iso(iso.cx, iso.cy, s * figScale)
     val moving = pos == Position.WALKING || pos == Position.RUNNING
     val speed = when (pos) { Position.RUNNING -> 1.5f; Position.WALKING -> 0.9f; else -> 0f }
     val phase = clock * 2f * PI.toFloat() * speed
@@ -177,8 +179,9 @@ private fun DrawScope.drawScene(pos: Position, active: Boolean, clock: Float, ri
         }
         else -> {
             val pose = poseFor(pos, phase, clock)
-            if (pos == Position.SITTING) drawChair(iso)
-            phone = drawFigure(iso, s, pose, pos)
+            if (pos == Position.SITTING) drawChair(isoF)
+            val p = drawFigure(isoF, s * figScale, pose, pos)
+            phone = P3(p.x * figScale, p.y * figScale, p.z * figScale)
         }
     }
 
