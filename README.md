@@ -1,10 +1,23 @@
-[![KnockPlay icon](docs/icon.png)](docs/icon.png)
+<p align="center">
+  <img src="docs/icon.png" width="112" alt="KnockPlay icon">
+</p>
 
-# KnockPlay
+<h1 align="center">KnockPlay</h1>
 
-Knock on your phone to control your music, even with the phone locked in your pocket. One knock plays or pauses, two skip to the next track, three go back. KnockPlay is built for the Samsung Galaxy S22 Ultra and works with YouTube, YouTube Music and Spotify. A live 3D apartment shows where it thinks the phone is right now.
+<p align="center">
+  Knock on your phone to control your music, even locked in your pocket —<br>
+  play, pause and skip YouTube, YouTube Music and Spotify on the Samsung Galaxy S22 Ultra.
+</p>
 
-[![KnockPlay home, detail and walking screens](docs/hero.png)](docs/hero.png)
+<p align="center">
+  <a href="#download"><b>Download</b></a> &nbsp;·&nbsp;
+  <a href="#build-and-run"><b>Build it yourself</b></a> &nbsp;·&nbsp;
+  <a href="#how-detection-works"><b>How it works</b></a>
+</p>
+
+<p align="center">
+  <img src="docs/hero.png" width="820" alt="KnockPlay: home with the phone in a pocket, a position detail and walking">
+</p>
 
 ## What it does
 
@@ -71,11 +84,17 @@ For a local release build, create `keystore/knockplay.jks` (alias `knockplay`) a
 | Drag the room sideways | Rotates the apartment |
 | Sliders button | Live knock meter, time between knocks, and options |
 
-[![Home screen with the phone on a table](docs/screens/home-table.png)](docs/screens/home-table.png)
+<p align="center">
+  <img src="docs/screens/home-table.png" width="260" alt="Home with the phone on a table">
+  &nbsp;&nbsp;
+  <img src="docs/screens/home-off.png" width="260" alt="Home with knock control off">
+</p>
 
 ## Positions
 
-[![The six positions in the 3D room](docs/positions.png)](docs/positions.png)
+<p align="center">
+  <img src="docs/positions.png" width="820" alt="The six positions in the 3D room: table, hand, pocket, sitting, walking, running">
+</p>
 
 | Position | How it's detected | Marker in the room |
 |---|---|---|
@@ -88,7 +107,9 @@ For a local release build, create `keystore/knockplay.jks` (alias `knockplay`) a
 
 ## Train your knock
 
-[![Position detail with training](docs/screens/detail-sitting.png)](docs/screens/detail-sitting.png)
+<p align="center">
+  <img src="docs/screens/detail-sitting.png" width="280" alt="A position zoomed in, with sensitivity, gestures and training">
+</p>
 
 Open a position and tap the blue button. You won't need to look at the screen:
 
