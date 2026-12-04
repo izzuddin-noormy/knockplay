@@ -124,6 +124,15 @@ private fun actionIcon(a: KnockAction) = when (a) {
     KnockAction.NONE -> Ico.NONE
 }
 
+private fun tiny(a: KnockAction) = when (a) {
+    KnockAction.PLAY_PAUSE -> "Play"
+    KnockAction.NEXT -> "Next"
+    KnockAction.PREVIOUS -> "Prev"
+    KnockAction.VOLUME_UP -> "Vol +"
+    KnockAction.VOLUME_DOWN -> "Vol −"
+    KnockAction.NONE -> "Off"
+}
+
 private fun knockName(n: Int) = when (n) { 1 -> "Single knock"; 2 -> "Double knock"; else -> "Triple knock" }
 
 private sealed interface Screen {
@@ -194,7 +203,7 @@ internal fun App() {
             Modifier
                 .fillMaxWidth()
                 .height(if (zoomed) 470.dp else 400.dp)
-                .background(Brush.verticalGradient(0f to Color.Transparent, 0.72f to Color.Transparent, 1f to K.bottom))
+                .background(Brush.verticalGradient(0f to Color.Transparent, (if (zoomed) 0.55f else 0.72f) to Color.Transparent, 1f to K.bottom))
         )
         Column(
             Modifier
@@ -539,7 +548,7 @@ private fun Detail(spot: Spot, settings: Settings, running: Boolean, training: T
                 var menu by remember { mutableStateOf(false) }
                 val action = remember(version) { settings.action(n) }
                 Box(Modifier.weight(1f)) {
-                    BottomTile(actionIcon(action), "$n knock${if (n > 1) "s" else ""}", action.short,
+                    BottomTile(actionIcon(action), listOf("Single", "Double", "Triple")[n - 1], tiny(action),
                         Modifier.fillMaxWidth()) { menu = true }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         KnockAction.entries.forEach { a ->
