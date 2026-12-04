@@ -74,10 +74,9 @@ private class Iso(val cx: Float, val cy: Float, val s: Float) {
     fun p(x: Float, y: Float, z: Float) = Offset(cx + (x - y) * 0.866f * s, cy + (x + y) * 0.5f * s - z * s)
 }
 
-private fun DrawScope.poly(c: Color, vararg pts: Offset) {
+private fun DrawScope.poly(c: Color, p0: Offset, p1: Offset, p2: Offset, p3: Offset) {
     val path = Path().apply {
-        moveTo(pts[0].x, pts[0].y)
-        for (i in 1 until pts.size) lineTo(pts[i].x, pts[i].y)
+        moveTo(p0.x, p0.y); lineTo(p1.x, p1.y); lineTo(p2.x, p2.y); lineTo(p3.x, p3.y)
         close()
     }
     drawPath(path, c)
