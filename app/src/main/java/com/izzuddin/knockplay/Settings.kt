@@ -50,6 +50,11 @@ class Settings(context: Context) {
     fun setAction(knocks: Int, action: KnockAction) =
         prefs.edit().putString("$K_ACTION$knocks", action.name).apply()
 
+    /** Each gesture can be switched off without losing its action. */
+    fun gestureOn(knocks: Int): Boolean = prefs.getBoolean("gesture_on_$knocks", true)
+
+    fun setGestureOn(knocks: Int, on: Boolean) = prefs.edit().putBoolean("gesture_on_$knocks", on).apply()
+
     /** Ignore single knocks while walking/running (double and triple still work). */
     var blockSingleWhileMoving: Boolean
         get() = prefs.getBoolean(K_BLOCK_SINGLE, false)

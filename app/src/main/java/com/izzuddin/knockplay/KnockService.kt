@@ -209,7 +209,7 @@ class KnockService : Service(), SensorEventListener, SharedPreferences.OnSharedP
     }
 
     private fun onGesture(n: Int) {
-        val action = settings.action(n)
+        val action = if (settings.gestureOn(n)) settings.action(n) else KnockAction.NONE
         val time = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
         val label = "${"●".repeat(n)}  $n knock${if (n > 1) "s" else ""} → ${action.label}"
         LiveBus.lastKnocks.value = n
