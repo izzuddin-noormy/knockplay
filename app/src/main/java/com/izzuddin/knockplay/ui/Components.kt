@@ -191,8 +191,8 @@ private fun IconTile(icon: Ico, glow: Glow) {
     }
     Box(
         Modifier
-            .size(46.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .size(42.dp)
+            .clip(RoundedCornerShape(13.dp))
             .background(bg),
         contentAlignment = Alignment.Center
     ) { Icon(icon, fg, Modifier.size(22.dp)) }
@@ -214,11 +214,11 @@ fun DeviceCard(
             .border(1.dp, borderColor(glow).copy(alpha = if (glow == Glow.NONE) 1f else 0.6f), shape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             IconTile(icon, glow)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
             Column {
-                Text(title, color = K.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, color = K.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, color = K.sub, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

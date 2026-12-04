@@ -4,13 +4,13 @@ import android.content.Context
 import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 
-enum class KnockAction(val label: String) {
-    PLAY_PAUSE("Play / Pause"),
-    NEXT("Next track"),
-    PREVIOUS("Previous track"),
-    VOLUME_UP("Volume up"),
-    VOLUME_DOWN("Volume down"),
-    NONE("Do nothing"),
+enum class KnockAction(val label: String, val short: String) {
+    PLAY_PAUSE("Play / Pause", "Play/Pause"),
+    NEXT("Next track", "Next"),
+    PREVIOUS("Previous track", "Previous"),
+    VOLUME_UP("Volume up", "Vol +"),
+    VOLUME_DOWN("Volume down", "Vol −"),
+    NONE("Do nothing", "Nothing"),
 }
 
 class Settings(context: Context) {

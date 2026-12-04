@@ -45,7 +45,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -141,6 +144,8 @@ internal fun App() {
 
     var enabled by remember { mutableStateOf(settings.enabled) }
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    var yaw by remember { mutableFloatStateOf(0f) }
+    val rotate: (Float) -> Unit = { dx -> yaw = (yaw + dx * 0.004f).coerceIn(-0.8f, 0.8f) }
     val running by LiveBus.running.collectAsState()
     val detected by LiveBus.position.collectAsState()
     val gestures by LiveBus.gestureCount.collectAsState()
@@ -176,7 +181,7 @@ internal fun App() {
         RoomScene(
             position = position, active = running, zoomed = zoomed,
             gestureCount = gestures, lastKnocks = lastKnocks,
-            focus = detailSpot?.position,
+            focus = detailSpot?.position, yaw = yaw,
             showTag = !zoomed || detailSpot?.position == spotFor(position)?.position,
             modifier = Modifier
                 .fillMaxWidth()
@@ -184,6 +189,13 @@ internal fun App() {
                 .padding(top = if (zoomed) 0.dp else 70.dp)
         )
 
+        // soft fade from the room into the dark panel, like the reference
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(if (zoomed) 470.dp else 400.dp)
+                .background(Brush.verticalGradient(0f to Color.Transparent, 0.72f to Color.Transparent, 1f to K.bottom))
+        )
         Column(
             Modifier
                 .fillMaxSize()
@@ -194,12 +206,12 @@ internal fun App() {
                 when (s) {
                     Screen.Home -> Home(settings, running, enabled, position, notifOk, batteryOk, mediaOk, refresh,
                         askNotif = { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                        onToggle = { toggle() }, open = { screen = it })
-                    is Screen.Detail -> Detail(s.spot, settings, running, training, onBack = { screen = Screen.Home }) {
+                        onToggle = { toggle() }, open = { screen = it }, rotate = rotate)
+                    is Screen.Detail -> Detail(s.spot, settings, running, training, rotate, onBack = { screen = Screen.Home }) {
                         if (!running && !notifOk && Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         else KnockService.train(ctx, s.spot.scenario)
                     }
-                    Screen.Tune -> Tune(settings, running, onBack = { screen = Screen.Home })
+                    Screen.Tune -> Tune(settings, running, rotate, onBack = { screen = Screen.Home })
                 }
             }
         }
@@ -224,13 +236,13 @@ private fun Header(settings: Settings, running: Boolean, enabled: Boolean, posit
                     buildAnnotatedString {
                         if (running) {
                             withStyle(SpanStyle(color = K.text, fontWeight = FontWeight.SemiBold)) { append("$onCount of 3") }
-                            append(" knocks on · ${position.label}")
+                            append(" on · ${spotFor(position)?.short ?: position.label}")
                         } else {
                             withStyle(SpanStyle(color = K.text, fontWeight = FontWeight.SemiBold)) { append("Off") }
-                            append(" · tap power to listen")
+                            append(" · tap power")
                         }
                     },
-                    color = K.sub, fontSize = 13.sp
+                    color = K.sub, fontSize = 13.sp, maxLines = 1
                 )
             }
         }
@@ -247,7 +259,7 @@ private fun Header(settings: Settings, running: Boolean, enabled: Boolean, posit
 private fun Home(
     settings: Settings, running: Boolean, enabled: Boolean, position: Position,
     notifOk: Boolean, batteryOk: Boolean, mediaOk: Boolean, refresh: Int,
-    askNotif: () -> Unit, onToggle: () -> Unit, open: (Screen) -> Unit,
+    askNotif: () -> Unit, onToggle: () -> Unit, open: (Screen) -> Unit, rotate: (Float) -> Unit,
 ) {
     val ctx = LocalContext.current
     val pv by LiveBus.profilesVersion.collectAsState()
@@ -264,7 +276,7 @@ private fun Home(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Spacer(Modifier.height(318.dp)) // the room shows through here
+        RoomDragArea(318.dp, rotate) // the room shows through here; drag to rotate
 
         // five equal position tiles
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -303,7 +315,7 @@ private fun Home(
             var sens by remember { mutableIntStateOf(settings.sensitivity) }
             WideCard(
                 icon = Ico.KNOCK, title = "Knock detection",
-                subtitle = if (running) "${sensLabel(sens)} · ${position.label}" else "Off · tap power to start",
+                subtitle = if (running) "${sensLabel(sens)} · ${spotFor(position)?.short ?: "auto"}" else "Off",
                 active = enabled, value = "$sens",
                 onMinus = { sens = (sens - 1).coerceAtLeast(1); settings.sensitivity = sens },
                 onPlus = { sens = (sens + 1).coerceAtMost(10); settings.sensitivity = sens },
@@ -321,11 +333,11 @@ private fun Home(
                 val here = running && current == sp
                 DeviceCard(
                     icon = sp.icon,
-                    title = sp.scenario.label.replace("In pocket, ", "Pocket · ").replace("Phone on a table", "On a table"),
+                    title = sp.short,
                     subtitle = when {
                         p != null -> "Trained · ${score(p)}%"
-                        here -> "Here now · not trained"
-                        else -> "Not trained"
+                        here -> "Here · auto"
+                        else -> "Auto"
                     },
                     glow = when { here -> Glow.BLUE; p != null -> Glow.PURPLE; else -> Glow.NONE },
                     level = p?.let { score(it) / 100f },
@@ -341,15 +353,15 @@ private fun Home(
             var media by remember { mutableStateOf(settings.onlyWithMedia) }
             Grid2(listOf(0, 1, 2)) { i ->
                 when (i) {
-                    0 -> DeviceCard(Ico.VIBRATE, "Vibrate", if (haptic) "On · confirm knocks" else "Off · confirm knocks",
+                    0 -> DeviceCard(Ico.VIBRATE, "Vibrate", if (haptic) "On · confirm" else "Off · confirm",
                         if (haptic) Glow.AMBER else Glow.NONE, Modifier.fillMaxWidth(), level = if (haptic) 1f else null) {
                         haptic = !haptic; settings.haptic = haptic
                     }
-                    1 -> DeviceCard(Ico.SHIELD, "Moving guard", if (guard) "On · no single knock" else "Off · when walking",
+                    1 -> DeviceCard(Ico.SHIELD, "Guard", if (guard) "On · moving" else "Off · moving",
                         if (guard) Glow.AMBER else Glow.NONE, Modifier.fillMaxWidth(), level = if (guard) 1f else null) {
                         guard = !guard; settings.blockSingleWhileMoving = guard
                     }
-                    else -> DeviceCard(Ico.MUSIC, "Media only", if (media) "On · 10 min window" else "Off · always listen",
+                    else -> DeviceCard(Ico.MUSIC, "Media only", if (media) "On · 10 min" else "Off · always",
                         if (media) Glow.AMBER else Glow.NONE, Modifier.fillMaxWidth(), level = if (media) 1f else null) {
                         media = !media; settings.onlyWithMedia = media
                     }
@@ -392,8 +404,8 @@ private fun GestureCard(n: Int, settings: Settings, version: Int, changed: () ->
     val action = remember(version) { settings.action(n) }
     Box {
         DeviceCard(
-            icon = actionIcon(action), title = action.label,
-            subtitle = "${if (on) "On" else "Off"} · ${knockName(n).lowercase()}",
+            icon = actionIcon(action), title = action.short,
+            subtitle = "${if (on) "On" else "Off"} · $n knock${if (n > 1) "s" else ""}",
             glow = if (on) Glow.AMBER else Glow.NONE, level = if (on) n / 3f else null,
             modifier = Modifier.fillMaxWidth(),
             onLongClick = { menu = true }
@@ -404,6 +416,17 @@ private fun GestureCard(n: Int, settings: Settings, version: Int, changed: () ->
             }
         }
     }
+}
+
+/** Transparent area over the room that rotates it when dragged sideways. */
+@Composable
+private fun RoomDragArea(height: androidx.compose.ui.unit.Dp, rotate: (Float) -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(height)
+            .pointerInput(Unit) { detectHorizontalDragGestures { _, dx -> rotate(dx) } }
+    )
 }
 
 private fun score(p: Profile) = if (p.knocksFound == 0) 0 else (p.knocksCaught * 100 / p.knocksFound)
@@ -441,7 +464,7 @@ private fun BigValue(value: String, unit: String) {
 }
 
 @Composable
-private fun Detail(spot: Spot, settings: Settings, running: Boolean, training: TrainingState?, onBack: () -> Unit, onTrain: () -> Unit) {
+private fun Detail(spot: Spot, settings: Settings, running: Boolean, training: TrainingState?, rotate: (Float) -> Unit, onBack: () -> Unit, onTrain: () -> Unit) {
     val ctx = LocalContext.current
     val pv by LiveBus.profilesVersion.collectAsState()
     var version by remember { mutableIntStateOf(0) }
@@ -456,7 +479,7 @@ private fun Detail(spot: Spot, settings: Settings, running: Boolean, training: T
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Spacer(Modifier.height(330.dp))
+        RoomDragArea(330.dp, rotate)
         DetailHeader(
             title = spot.scenario.label,
             sub = {
@@ -516,7 +539,7 @@ private fun Detail(spot: Spot, settings: Settings, running: Boolean, training: T
                 var menu by remember { mutableStateOf(false) }
                 val action = remember(version) { settings.action(n) }
                 Box(Modifier.weight(1f)) {
-                    BottomTile(actionIcon(action), knockName(n).substringBefore(" "), action.label.substringBefore(" ").replace("/", ""),
+                    BottomTile(actionIcon(action), "$n knock${if (n > 1) "s" else ""}", action.short,
                         Modifier.fillMaxWidth()) { menu = true }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         KnockAction.entries.forEach { a ->
@@ -567,7 +590,7 @@ private fun shareCsv(ctx: Context) {
 // Tune: live meter + timing + options
 
 @Composable
-private fun Tune(settings: Settings, running: Boolean, onBack: () -> Unit) {
+private fun Tune(settings: Settings, running: Boolean, rotate: (Float) -> Unit, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val level by LiveBus.level.collectAsState()
     val thr by LiveBus.threshold.collectAsState()
@@ -587,7 +610,7 @@ private fun Tune(settings: Settings, running: Boolean, onBack: () -> Unit) {
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Spacer(Modifier.height(330.dp))
+        RoomDragArea(330.dp, rotate)
         DetailHeader("Fine tune", {
             Text(
                 buildAnnotatedString {

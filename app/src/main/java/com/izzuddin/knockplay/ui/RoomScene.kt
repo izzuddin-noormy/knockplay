@@ -51,6 +51,7 @@ fun RoomScene(
     modifier: Modifier = Modifier,
     showTag: Boolean = true,
     focus: Position? = null,     // spot to zoom into (defaults to where the phone is)
+    yaw: Float = 0f,             // rotation from dragging (radians)
 ) {
     val inf = rememberInfiniteTransition(label = "room")
     val clock by inf.animateFloat(
@@ -58,7 +59,6 @@ fun RoomScene(
     )
     val light by animateFloatAsState(if (active) 1f else 0f, tween(900), label = "light")
     val zoom by animateFloatAsState(if (zoomed) 2.15f else 1f, tween(750, easing = FastOutSlowInEasing), label = "zoom")
-    var yaw by remember { mutableFloatStateOf(0f) }
 
     // marker flight between spots
     val last = remember { floatArrayOf(Room.W / 2, Room.D / 2, 1.2f) }
@@ -76,11 +76,7 @@ fun RoomScene(
     val measurer = rememberTextMeasurer()
     val path = remember { Path() }
 
-    Canvas(
-        modifier.pointerInput(Unit) {
-            detectHorizontalDragGestures { _, dx -> yaw = (yaw + dx * 0.004f).coerceIn(-0.8f, 0.8f) }
-        }
-    ) {
+    Canvas(modifier) {
         val moving = position == Position.WALKING || position == Position.RUNNING
         val speed = if (position == Position.RUNNING) 3.0f else 1.2f
         val wx = Room.walkX(clock, speed)
