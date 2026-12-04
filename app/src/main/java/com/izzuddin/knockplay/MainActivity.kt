@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -195,6 +196,7 @@ internal fun App() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(if (zoomed) 470.dp else 400.dp)
+                .clipToBounds()
                 .padding(top = if (zoomed) 0.dp else 70.dp)
         )
 
