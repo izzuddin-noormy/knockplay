@@ -40,6 +40,7 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > keystore/knockplay.jks
             echo "KNOCKPLAY_STORE_PASSWORD=$STORE_PW" >> "$GITHUB_ENV"
             echo "Using persistent signing key from repo secrets."
+            keytool -list -keystore keystore/knockplay.jks -storepass "$STORE_PW" | grep "SHA-256" || true
           else
             PW="$(openssl rand -hex 16)"
             echo "::add-mask::$PW"
