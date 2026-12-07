@@ -55,6 +55,16 @@ class Settings(context: Context) {
 
     fun setGestureOn(knocks: Int, on: Boolean) = prefs.edit().putBoolean("gesture_on_$knocks", on).apply()
 
+    /** Wake knock: a single knock wakes KnockPlay, the next gesture runs. */
+    var wakeMode: WakeMode
+        get() = runCatching { WakeMode.valueOf(prefs.getString(K_WAKE, WakeMode.ALWAYS.name)!!) }.getOrDefault(WakeMode.ALWAYS)
+        set(v) = prefs.edit().putString(K_WAKE, v.name).apply()
+
+    /** How long KnockPlay stays awake after the wake knock or a command, in seconds. */
+    var wakeWindowSec: Int
+        get() = prefs.getInt(K_WAKE_WIN, 5)
+        set(v) = prefs.edit().putInt(K_WAKE_WIN, v.coerceIn(2, 15)).apply()
+
     /** Ignore single knocks while walking/running (double and triple still work). */
     var blockSingleWhileMoving: Boolean
         get() = prefs.getBoolean(K_BLOCK_SINGLE, false)
@@ -77,6 +87,8 @@ class Settings(context: Context) {
         const val K_ONLY_MEDIA = "only_media"
         const val K_ACTION = "action_"
         const val K_BLOCK_SINGLE = "block_single_moving"
+        const val K_WAKE = "wake_mode"
+        const val K_WAKE_WIN = "wake_window_s"
         const val K_PROFILE = "profile_"
     }
 }
@@ -88,6 +100,8 @@ object LiveBus {
     val threshold = MutableStateFlow(0f)   // current effective threshold, m/s^2
     val lastEvent = MutableStateFlow("")   // human readable last gesture
     val position = MutableStateFlow(Position.UNKNOWN)
+    /** SystemClock.elapsedRealtime() until which KnockPlay is awake for a command; 0 = asleep. */
+    val awakeUntil = MutableStateFlow(0L)
     val usingProfile = MutableStateFlow<Scenario?>(null)
     /** Increments on every recognised gesture; the screen plays a ripple with [lastKnocks] rings. */
     val gestureCount = MutableStateFlow(0)

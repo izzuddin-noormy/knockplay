@@ -52,6 +52,7 @@ fun RoomScene(
     showTag: Boolean = true,
     focus: Position? = null,     // spot to zoom into (defaults to where the phone is)
     yaw: Float = 0f,             // rotation from dragging (radians)
+    awake: Boolean = false,      // wake knock received: marker turns amber, waiting for a command
 ) {
     val inf = rememberInfiniteTransition(label = "room")
     val clock by inf.animateFloat(
@@ -118,7 +119,7 @@ fun RoomScene(
         }
 
         val cam = f.cam
-        val blue = K.blue
+        val blue = if (awake) K.amber else K.blue
         if (moving && t >= 1f) {
             for (fp in Room.footprints(wx, if (position == Position.RUNNING) 0.95f else 0.55f, 9)) {
                 val c = Offset(cam.sx(fp[0], fp[1], fp[2]), cam.sy(fp[0], fp[1], fp[2]))
@@ -130,7 +131,7 @@ fun RoomScene(
         // marker: beam to the floor, floor ring, halo, white core
         val m = Offset(cam.sx(mp[0], mp[1], mp[2]), cam.sy(mp[0], mp[1], mp[2]))
         val floorY = cam.sy(mp[0], mp[1], 0f).coerceAtLeast(m.y)
-        val pulse = 0.5f + 0.5f * sin(clock * 3.2f)
+        val pulse = 0.5f + 0.5f * sin(clock * (if (awake) 7f else 3.2f))
         val a = 0.35f + 0.65f * light
         drawLine(Brush.verticalGradient(listOf(blue.copy(alpha = 0.7f * a), Color.Transparent), m.y, floorY), m, Offset(m.x, floorY), 2.5f)
         val rr = (0.55f + 0.15f * pulse) * cam.s

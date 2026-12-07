@@ -6,7 +6,7 @@
 
 <p align="center">
   Knock on your phone to control your music, even locked in your pocket —<br>
-  play, pause and skip YouTube, YouTube Music and Spotify on the Samsung Galaxy S22 Ultra.
+  knock once to wake it, then play, pause and skip YouTube, YouTube Music and Spotify on the Samsung Galaxy S22 Ultra.
 </p>
 
 <p align="center">
@@ -22,6 +22,7 @@
 ## What it does
 
 - **Knock gestures.** Single, double and triple knocks on the back of the phone, each mapped to Play/Pause, Next, Previous, Volume up/down, or nothing. Tap a gesture card to switch it on or off, and long-press it to change its action.
+- **Wake knock.** One knock only wakes KnockPlay (one long buzz). Your next knock within 5 seconds does the real job. A stray jolt while you walk can at most wake it, never change your music. Each command keeps it awake a little longer, so you can skip twice in a row. You can require it always, only while moving, or turn it off.
 - **Works locked and in a pocket.** A foreground service keeps listening with the screen off. Commands go to the app that's actually playing through Android's media session, the same route a Bluetooth headset button takes.
 - **Ignores walking and running.** KnockPlay judges every jolt on strength, sharpness, width, direction and timing, and it raises the bar while you're moving. A footstep is a smooth thud and a knock is a sharp ring, so footsteps don't toggle your music.
 - **Knows where the phone is.** On a table, in your hand, in a pocket while standing or sitting, or walking or running. It works this out from movement, step rate, tilt and the proximity sensor.
@@ -75,9 +76,11 @@ For a local release build, create `keystore/knockplay.jks` (alias `knockplay`) a
 
 | Do this | What happens |
 |---|---|
-| Knock once | Play / Pause |
-| Knock twice | Next track (next video on YouTube) |
-| Knock three times | Previous track (goes back a track, rather than restarting the current one, if media access is allowed) |
+| Knock once | Wakes KnockPlay: one long buzz, and the room marker turns amber |
+| …then knock once | Play / Pause |
+| …then knock twice | Next track (next video on YouTube) |
+| …then knock three times | Previous track (goes back a track, rather than restarting the current one, if media access is allowed) |
+| Wait | Falls asleep again after 5 s (adjustable in the sliders screen) |
 | Tap a position tile | The room zooms in to that spot, with sensitivity, gestures and training |
 | Tap a gesture card | Switches that gesture on or off |
 | Long-press a gesture card | Changes its action |
