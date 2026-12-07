@@ -76,8 +76,6 @@ class KnockService : Service(), SensorEventListener, SharedPreferences.OnSharedP
     private var levelWindowMax = 0.0
     private var lastPublish = 0L
     private var lastMediaActive = 0L
-    private val gate = WakeGate()
-    private val sleepNow = Runnable { gate.sleep(); LiveBus.awakeUntil.value = 0L }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -184,10 +182,7 @@ class KnockService : Service(), SensorEventListener, SharedPreferences.OnSharedP
     private fun applySettings() {
         detector.setParams(settings.sensitivity, settings.gapMs)
         detector.profiles = settings.profiles()
-        detector.blockSingleWhileMoving = false   // superseded by the wake knock
-        gate.mode = settings.wakeMode
-        gate.windowMs = settings.wakeWindowSec * 1000L
-        startInForeground() // refresh notification text
+        detector.blockSingleWhileMoving = settings.blockSingleWhileMoving
     }
 
     // ---- training ----
@@ -213,35 +208,12 @@ class KnockService : Service(), SensorEventListener, SharedPreferences.OnSharedP
         }
     }
 
-    private fun keepAwake() {
-        LiveBus.awakeUntil.value = gate.awakeUntil
-        handler.removeCallbacks(sleepNow)
-        handler.postDelayed(sleepNow, (gate.awakeUntil - SystemClock.elapsedRealtime()).coerceAtLeast(0))
-    }
-
     private fun onGesture(n: Int) {
         val action = if (settings.gestureOn(n)) settings.action(n) else KnockAction.NONE
         val time = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
         val label = "${"●".repeat(n)}  $n knock${if (n > 1) "s" else ""} → ${action.label}"
         LiveBus.lastKnocks.value = n
         LiveBus.gestureCount.value++
-
-        // wake knock: a single knock only wakes; the next gesture runs
-        val now = SystemClock.elapsedRealtime()
-        val moving = detector.isMoving() || detector.position == Position.WALKING || detector.position == Position.RUNNING
-        when (gate.onGesture(n, now, moving)) {
-            WakeGate.Result.WAKE -> {
-                LiveBus.lastEvent.value = "$time  ● awake, knock again within ${settings.wakeWindowSec} s"
-                playWave(longArrayOf(0, 180))      // one long buzz = awake
-                keepAwake()
-                return
-            }
-            WakeGate.Result.IGNORED -> {
-                LiveBus.lastEvent.value = "$time  $label (ignored: knock once to wake first)"
-                return
-            }
-            WakeGate.Result.RUN -> if (gate.awakeUntil > 0) keepAwake()
-        }
 
         if (settings.onlyWithMedia) {
             if (audio.isMusicActive) lastMediaActive = SystemClock.elapsedRealtime()
@@ -305,8 +277,7 @@ class KnockService : Service(), SensorEventListener, SharedPreferences.OnSharedP
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val s = settings
-        val gestures = "1× ${s.action(1).label} · 2× ${s.action(2).label} · 3× ${s.action(3).label}"
-        val text = if (s.wakeMode == WakeMode.OFF) gestures else "Knock once to wake, then $gestures"
+        val text = "1× ${s.action(1).label} · 2× ${s.action(2).label} · 3× ${s.action(3).label}"
         val notif = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_knock)
             .setContentTitle("Knock control is on")

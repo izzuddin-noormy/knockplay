@@ -161,7 +161,6 @@ internal fun App() {
     val gestures by LiveBus.gestureCount.collectAsState()
     val lastKnocks by LiveBus.lastKnocks.collectAsState()
     val training by LiveBus.training.collectAsState()
-    val awakeUntilState by LiveBus.awakeUntil.collectAsState()
     val position = if (running) detected else Position.UNKNOWN
 
     val notifOk = remember(refresh) { notificationsAllowed(ctx) }
@@ -192,7 +191,7 @@ internal fun App() {
         RoomScene(
             position = position, active = running, zoomed = zoomed,
             gestureCount = gestures, lastKnocks = lastKnocks,
-            focus = detailSpot?.position, yaw = yaw, awake = awakeUntilState > android.os.SystemClock.elapsedRealtime(),
+            focus = detailSpot?.position, yaw = yaw,
             showTag = !zoomed || detailSpot?.position == spotFor(position)?.position,
             modifier = Modifier
                 .fillMaxWidth()
@@ -236,30 +235,17 @@ internal fun App() {
 private fun Header(settings: Settings, running: Boolean, enabled: Boolean, position: Position, onTune: () -> Unit, onPower: () -> Unit) {
     val pv by LiveBus.profilesVersion.collectAsState()
     val onCount = remember(pv, running) { (1..3).count { settings.gestureOn(it) } }
-    val awakeUntil by LiveBus.awakeUntil.collectAsState()
-    var now by remember { mutableStateOf(android.os.SystemClock.elapsedRealtime()) }
-    LaunchedEffect(awakeUntil) {
-        while (android.os.SystemClock.elapsedRealtime() < awakeUntil) {
-            now = android.os.SystemClock.elapsedRealtime(); kotlinx.coroutines.delay(250)
-        }
-        now = android.os.SystemClock.elapsedRealtime()
-    }
-    val awakeLeft = ((awakeUntil - now + 999) / 1000).toInt()
-    val awake = running && awakeLeft > 0
     Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         GlassSquare(Ico.HOME)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("KnockPlay", color = K.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(if (awake) K.amber else if (running) K.green else K.faint))
+                Box(Modifier.size(7.dp).clip(CircleShape).background(if (running) K.green else K.faint))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     buildAnnotatedString {
-                        if (awake) {
-                            withStyle(SpanStyle(color = K.amber, fontWeight = FontWeight.SemiBold)) { append("Awake · ${awakeLeft} s") }
-                            append(" · knock now")
-                        } else if (running) {
+                        if (running) {
                             withStyle(SpanStyle(color = K.text, fontWeight = FontWeight.SemiBold)) { append("$onCount of 3") }
                             append(" on · ${spotFor(position)?.short ?: position.label}")
                         } else {
@@ -374,7 +360,7 @@ private fun Home(
         if (show(Filter.OPTIONS)) {
             SectionLabel("Options")
             var haptic by remember { mutableStateOf(settings.haptic) }
-            var wake by remember { mutableStateOf(settings.wakeMode) }
+            var guard by remember { mutableStateOf(settings.blockSingleWhileMoving) }
             var media by remember { mutableStateOf(settings.onlyWithMedia) }
             Grid2(listOf(0, 1, 2)) { i ->
                 when (i) {
@@ -382,9 +368,9 @@ private fun Home(
                         if (haptic) Glow.AMBER else Glow.NONE, Modifier.fillMaxWidth(), level = if (haptic) 1f else null) {
                         haptic = !haptic; settings.haptic = haptic
                     }
-                    1 -> DeviceCard(Ico.SHIELD, "Wake knock", if (wake == WakeMode.OFF) "Off · direct" else "${wake.short} · ${settings.wakeWindowSec} s",
-                        if (wake != WakeMode.OFF) Glow.AMBER else Glow.NONE, Modifier.fillMaxWidth(), level = if (wake != WakeMode.OFF) 1f else null) {
-                        wake = WakeMode.entries[(wake.ordinal + 1) % WakeMode.entries.size]; settings.wakeMode = wake
+                    1 -> DeviceCard(Ico.SHIELD, "Guard", if (guard) "On · moving" else "Off · moving",
+                        if (guard) Glow.AMBER else Glow.NONE, Modifier.fillMaxWidth(), level = if (guard) 1f else null) {
+                        guard = !guard; settings.blockSingleWhileMoving = guard
                     }
                     else -> DeviceCard(Ico.MUSIC, "Media only", if (media) "On · 10 min" else "Off · always",
                         if (media) Glow.AMBER else Glow.NONE, Modifier.fillMaxWidth(), level = if (media) 1f else null) {
@@ -415,8 +401,7 @@ private fun Home(
         }
 
         HintCard(
-            if (running && settings.wakeMode != WakeMode.OFF) "Knock once to wake KnockPlay (one long buzz), then knock again: once to play or pause, twice for next, three times for previous. Long-press a gesture to change it."
-            else if (running) "${position.label} · knock firmly on the back of the phone. Long-press a gesture to change it, or drag the room to rotate."
+            if (running) "${position.label} · knock firmly on the back of the phone. Long-press a gesture to change it, or drag the room to rotate."
             else "Tap the blue power button to start. Then train your knock for each position. Train Moving first, since that's where accidental triggers happen."
         )
         Spacer(Modifier.height(24.dp))
@@ -624,8 +609,7 @@ private fun Tune(settings: Settings, running: Boolean, rotate: (Float) -> Unit, 
     val last by LiveBus.lastEvent.collectAsState()
     var gap by remember { mutableIntStateOf(settings.gapMs) }
     var haptic by remember { mutableStateOf(settings.haptic) }
-    var wake by remember { mutableStateOf(settings.wakeMode) }
-    var wakeWin by remember { mutableIntStateOf(settings.wakeWindowSec) }
+    var guard by remember { mutableStateOf(settings.blockSingleWhileMoving) }
     var media by remember { mutableStateOf(settings.onlyWithMedia) }
     var peak by remember { mutableStateOf(0f) }
     LaunchedEffect(level) { peak = maxOf(level, peak * 0.97f) }
@@ -678,8 +662,8 @@ private fun Tune(settings: Settings, running: Boolean, rotate: (Float) -> Unit, 
             BottomTile(Ico.VIBRATE, "Vibrate", if (haptic) "On" else "Off", Modifier.weight(1f), chevron = false, highlight = haptic) {
                 haptic = !haptic; settings.haptic = haptic
             }
-            BottomTile(Ico.SHIELD, "Wake knock", wake.short, Modifier.weight(1f), chevron = false, highlight = wake != WakeMode.OFF) {
-                wake = WakeMode.entries[(wake.ordinal + 1) % WakeMode.entries.size]; settings.wakeMode = wake
+            BottomTile(Ico.SHIELD, "Moving guard", if (guard) "On" else "Off", Modifier.weight(1f), chevron = false, highlight = guard) {
+                guard = !guard; settings.blockSingleWhileMoving = guard
             }
             BottomTile(Ico.MUSIC, "Media only", if (media) "On" else "Off", Modifier.weight(1f), chevron = false, highlight = media) {
                 media = !media; settings.onlyWithMedia = media
@@ -688,19 +672,7 @@ private fun Tune(settings: Settings, running: Boolean, rotate: (Float) -> Unit, 
                 if (Trainer.csvFile(ctx).exists()) shareCsv(ctx)
             }
         }
-        SectionLabel("Stay awake after the wake knock · $wakeWin s")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            CircleButton(Ico.MINUS, 48.dp) { wakeWin = (wakeWin - 1).coerceAtLeast(2); settings.wakeWindowSec = wakeWin }
-            Spacer(Modifier.width(10.dp))
-            SegmentedSlider(
-                value = (wakeWin - 2) / 13f,
-                colors = listOf(Color(0xFF4F6BD8), Color(0xFF6E95F2), Color(0xFF8DB3FF), Color(0xFFB6CCFF)),
-                modifier = Modifier.weight(1f)
-            ) { v -> wakeWin = (2 + (v * 13).roundToInt()).coerceIn(2, 15); settings.wakeWindowSec = wakeWin }
-            Spacer(Modifier.width(10.dp))
-            CircleButton(Ico.PLUS, 48.dp) { wakeWin = (wakeWin + 1).coerceAtMost(15); settings.wakeWindowSec = wakeWin }
-        }
-        HintCard("Wake knock: knock once and feel one long buzz. Within $wakeWin s, knock again: once to play or pause, twice for next, three times for previous. Each command keeps it awake a little longer, so you can skip twice. Set it to Moving to need the wake knock only while you walk or run.")
+        HintCard("Moving guard: while walking or running, only double and triple knocks count. Share a training recording if you'd like the detector tuned to your phone.")
         Spacer(Modifier.height(24.dp))
     }
 }
