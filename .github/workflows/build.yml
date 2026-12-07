@@ -37,8 +37,12 @@ jobs:
         run: |
           mkdir -p keystore
           if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PW" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > keystore/knockplay.jks
+            # tolerate spaces / line breaks picked up when pasting the secrets
+            STORE_PW="$(printf '%s' "$STORE_PW" | tr -d '[:space:]')"
+            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > keystore/knockplay.jks
+            echo "::add-mask::$STORE_PW"
             echo "KNOCKPLAY_STORE_PASSWORD=$STORE_PW" >> "$GITHUB_ENV"
+            echo "Key file checksum: $(sha256sum keystore/knockplay.jks | cut -c1-16)  password length: ${#STORE_PW}"
             echo "Using persistent signing key from repo secrets."
             keytool -list -keystore keystore/knockplay.jks -storepass "$STORE_PW" | grep "SHA-256" || true
           else
